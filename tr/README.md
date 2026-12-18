@@ -25,10 +25,8 @@ flowchart TD
     U(["Sen"])
     L["<b>Ekip Lideri</b><br/>planlar, dağıtır, denetler, raporlar<br/>işi kendisi yapmaz"]
     U -->|"hedef"| L
-    L -->|"ilerleme ve sonuç"| U
 
-    subgraph EKIP["Çalışanlar · dalgalar halinde paralel, iki tarafa bölünür (ör. Claude + Codex)"]
-        direction LR
+    subgraph EKIP["Çalışanlar · paralel dalgalar, iki tarafa bölünür (ör. Claude + Codex)"]
         R["<b>Araştırmacı</b><br/>küçük model"]
         P["<b>Planlayıcı</b><br/>büyük model"]
         C["<b>Kodlayıcı / Yazar</b><br/>orta model"]
@@ -36,24 +34,25 @@ flowchart TD
     end
     L -->|"her göreve bir brief"| EKIP
 
-    G{"<b>Kontrol kapısı</b><br/>kontrol komutu + test kilidi<br/>(yazılım işinde)"}
-    K["<b>Eleştirmen</b><br/>karşı taraf, büyük model<br/>salt okunur"]
-    F["<b>Düzeltici</b><br/>eleştirmenin tarafından değil<br/>en fazla 2 tur"]
+    G["<b>Kontrol kapısı</b><br/>kontrol komutu + test kilidi<br/>(yazılım işinde)"]
+    K["<b>Eleştirmen</b><br/>karşı taraftan<br/>büyük model, salt okunur"]
     O["<b>Gözlemci · Gemini</b><br/>video, ses, görsel"]
+    F["<b>Düzeltici</b><br/>eleştirmenin tarafından değil<br/>en fazla 2 tur"]
     A["<b>Denetçi</b><br/>en büyük model, taze bağlam<br/>işin bütününe bakar"]
+    S(["Ekip Lideri sana raporlar"])
 
-    C --> G
+    EKIP --> G
+    EKIP -.-> O
     G -->|"geçti"| K
     G -->|"kaldı"| F
     K -->|"bulgular"| F
-    F -->|"yeniden kontrol"| G
+    F -.->|"yeniden kontrol"| G
     K -->|"bulgu yok"| A
     O -.->|"gözlem"| A
-    A -->|"onay"| L
-    A -->|"düzeltme gerekli"| F
+    A -->|"onay"| S
 ```
 
-Lider en üsttedir ve seninle konuşan tek odur. Çalışanlar kendi işini onaylamaz: bir tarafın ürettiğini diğer taraf inceler. Denetçi çalışanların amiri değildir; lider sana "bitti" demeden önce işin bütününe bakan taze bir gözdür. Bir tur daha düzeltmeden sonra da onay çıkmazsa lider sana sorar.
+Lider en üsttedir ve seninle konuşan tek odur. Çalışanlar kendi işini onaylamaz: bir tarafın ürettiğini diğer taraf inceler. Denetçi, lider sana "bitti" demeden önce işin bütününe bakan taze bir gözdür; düzeltme isterse iş Düzeltici'ye döner, bir tur daha sonra da onay çıkmazsa lider sana sorar.
 
 ## Ne yapar
 
@@ -74,16 +73,16 @@ Lider en üsttedir ve seninle konuşan tek odur. Çalışanlar kendi işini onay
 ## Kurulum
 
 ```bash
-git clone https://github.com/AlperenTuncer/ekip-lideri-skill.git
+git clone https://github.com/AlperenTuncer/Team-Lead-Skill.git
 ```
 
 `ekip-lideri` klasörünü liderin skill klasörüne kopyala:
 
 | Lider | macOS / Linux | Windows (PowerShell) |
 |---|---|---|
-| Claude Code | `cp -r ekip-lideri-skill/tr/ekip-lideri ~/.claude/skills/` | `Copy-Item -Recurse ekip-lideri-skill\tr\ekip-lideri $HOME\.claude\skills\` |
-| Codex | `cp -r ekip-lideri-skill/tr/ekip-lideri ~/.codex/skills/` | `Copy-Item -Recurse ekip-lideri-skill\tr\ekip-lideri $HOME\.codex\skills\` |
-| Gemini (Antigravity) | `cp -r ekip-lideri-skill/tr/ekip-lideri ~/.gemini/skills/` | `Copy-Item -Recurse ekip-lideri-skill\tr\ekip-lideri $HOME\.gemini\skills\` |
+| Claude Code | `cp -r Team-Lead-Skill/tr/ekip-lideri ~/.claude/skills/` | `Copy-Item -Recurse Team-Lead-Skill\tr\ekip-lideri $HOME\.claude\skills\` |
+| Codex | `cp -r Team-Lead-Skill/tr/ekip-lideri ~/.codex/skills/` | `Copy-Item -Recurse Team-Lead-Skill\tr\ekip-lideri $HOME\.codex\skills\` |
+| Gemini (Antigravity) | `cp -r Team-Lead-Skill/tr/ekip-lideri ~/.gemini/skills/` | `Copy-Item -Recurse Team-Lead-Skill\tr\ekip-lideri $HOME\.gemini\skills\` |
 
 Ajanın skill'i kendiliğinden görmüyorsa klasörü istediğin yere koy ve oturumun başında şunu yaz: "`<yol>/ekip-lideri/SKILL.md` dosyasını oku ve ekip lideri olarak çalış."
 

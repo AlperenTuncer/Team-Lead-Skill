@@ -25,10 +25,8 @@ flowchart TD
     U(["You"])
     L["<b>Team Lead</b><br/>plans, assigns, checks, reports<br/>never does the work itself"]
     U -->|"goal"| L
-    L -->|"progress and result"| U
 
-    subgraph EKIP["Workers · run in parallel waves, split between two sides (e.g. Claude + Codex)"]
-        direction LR
+    subgraph EKIP["Workers · parallel waves, split between two sides (e.g. Claude + Codex)"]
         R["<b>Researcher</b><br/>small model"]
         P["<b>Planner</b><br/>large model"]
         C["<b>Coder / Writer</b><br/>medium model"]
@@ -36,24 +34,25 @@ flowchart TD
     end
     L -->|"one brief per task"| EKIP
 
-    G{"<b>Control gate</b><br/>check command + test lock<br/>(software work)"}
-    K["<b>Critic</b><br/>the other side, large model<br/>read-only"]
-    F["<b>Fixer</b><br/>not the critic's side<br/>at most 2 rounds"]
+    G["<b>Control gate</b><br/>check command + test lock<br/>(software work)"]
+    K["<b>Critic</b><br/>from the other side<br/>large model, read-only"]
     O["<b>Observer · Gemini</b><br/>video, audio, images"]
+    F["<b>Fixer</b><br/>not from the critic's side<br/>at most 2 rounds"]
     A["<b>Auditor</b><br/>largest model, fresh context<br/>looks at the whole work"]
+    S(["Team Lead reports to you"])
 
-    C --> G
+    EKIP --> G
+    EKIP -.-> O
     G -->|"passed"| K
     G -->|"failed"| F
     K -->|"findings"| F
-    F -->|"check again"| G
+    F -.->|"check again"| G
     K -->|"no findings"| A
     O -.->|"observation"| A
-    A -->|"approved"| L
-    A -->|"fix needed"| F
+    A -->|"approved"| S
 ```
 
-The lead sits at the top and is the only one who talks to you. Workers never approve their own work: whatever one side produces, the other side reviews. The Auditor is not a worker's boss; it is a fresh pair of eyes that checks the whole job before the lead tells you it is done. If the Auditor still does not approve after one more round, the lead asks you.
+The lead sits at the top and is the only one who talks to you. Workers never approve their own work: whatever one side produces, the other side reviews. The Auditor is a fresh pair of eyes that checks the whole job before the lead tells you it is done; if it asks for a fix, the work goes back to a Fixer, and if it still does not approve after one more round, the lead asks you.
 
 ## What it does
 
@@ -74,22 +73,22 @@ If the work is software, two more safeguards apply:
 ## Installation
 
 ```bash
-git clone https://github.com/AlperenTuncer/ekip-lideri-skill.git
+git clone https://github.com/AlperenTuncer/Team-Lead-Skill.git
 ```
 
 Copy the `team-lead` folder into the lead's skills folder:
 
 | Lead | macOS / Linux | Windows (PowerShell) |
 |---|---|---|
-| Claude Code | `cp -r ekip-lideri-skill/team-lead ~/.claude/skills/` | `Copy-Item -Recurse ekip-lideri-skill\team-lead $HOME\.claude\skills\` |
-| Codex | `cp -r ekip-lideri-skill/team-lead ~/.codex/skills/` | `Copy-Item -Recurse ekip-lideri-skill\team-lead $HOME\.codex\skills\` |
-| Gemini (Antigravity) | `cp -r ekip-lideri-skill/team-lead ~/.gemini/skills/` | `Copy-Item -Recurse ekip-lideri-skill\team-lead $HOME\.gemini\skills\` |
+| Claude Code | `cp -r Team-Lead-Skill/team-lead ~/.claude/skills/` | `Copy-Item -Recurse Team-Lead-Skill\team-lead $HOME\.claude\skills\` |
+| Codex | `cp -r Team-Lead-Skill/team-lead ~/.codex/skills/` | `Copy-Item -Recurse Team-Lead-Skill\team-lead $HOME\.codex\skills\` |
+| Gemini (Antigravity) | `cp -r Team-Lead-Skill/team-lead ~/.gemini/skills/` | `Copy-Item -Recurse Team-Lead-Skill\team-lead $HOME\.gemini\skills\` |
 
 If the agent does not see the skill on its own, put the folder wherever you like and write this at the start of the session: "Read `<path>/team-lead/SKILL.md` and work as the team lead."
 
 To use it in a single project only, copy the folder into that project's skills folder (`.claude/skills/` in Claude Code).
 
-The Turkish version of the skill lives in `tr/ekip-lideri`; install it the same way if you want it (copy `ekip-lideri-skill/tr/ekip-lideri`).
+The Turkish version of the skill lives in `tr/ekip-lideri`; install it the same way if you want it (copy `Team-Lead-Skill/tr/ekip-lideri`).
 
 ## Usage
 
