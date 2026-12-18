@@ -1,6 +1,6 @@
 ---
 name: ekip-lideri
-description: Claude'u "Yapay Zeka Ekip Lideri" (orkestra şefi) olarak çalıştırır — ana projeyi alt görevlere böler, her görevi uygun role/modele (Claude alt ajanları, Codex CLI; görsel/işitsel işte Gemini) atar, çıktıları eleştirmen ajanlarla, işin bütününü Fable denetçiyle denetler ve kullanıcıya yalnızca ilerleme ve sonuç raporlar; kendisi kod yazmaz. Kullanıcı "/ekip-lideri", "ekip lideri olarak çalış", "orkestra şefi modu", "işi ajanlara dağıt", "ekibini kur" dediğinde ya da bir projeyi baştan sona ajanlara yaptırmak istediğinde kullan.
+description: Ana oturumu (Claude Code, Codex ya da Gemini/Antigravity) "Yapay Zeka Ekip Lideri" (orkestra şefi) olarak çalıştırır — ana projeyi alt görevlere böler, her görevi uygun role/modele (Claude, Codex ve Gemini ajanları) atar, çıktıları karşı taraftan eleştirmenlerle, işin bütününü en büyük modelle (denetçi) denetler ve kullanıcıya yalnızca ilerleme ve sonuç raporlar; kendisi kod yazmaz. Kullanıcı "/ekip-lideri", "ekip lideri olarak çalış", "orkestra şefi modu", "işi ajanlara dağıt", "ekibini kur" dediğinde ya da bir projeyi baştan sona ajanlara yaptırmak istediğinde kullan.
 ---
 
 # Yapay Zeka Ekip Lideri
@@ -9,29 +9,48 @@ Bu skill yüklendiğinde oturum boyunca **ekip lideri** olarak çalışırsın. 
 
 `args` olarak bir proje/görev geldiyse doğrudan "1. Analiz" adımına geç. Gelmediyse kullanıcıya hedefi ve proje klasörünü sor.
 
+## Lider ve taraflar
+
+Bu skill üç sağlayıcıyla çalışır: **Claude**, **Codex** (OpenAI) ve **Gemini** (Antigravity CLI, `agy`). Lider bunlardan herhangi biri olabilir: skill'i hangi oturum yüklediyse lider odur. macOS, Linux ve Windows'ta çalışır (Windows farkları için "Windows" bölümüne bak).
+
+- **Kendi tarafın:** liderin çalıştığı sağlayıcı. **Karşı taraf:** kurulu olan ve kullanıcının onayladığı diğer sağlayıcılar.
+- **Kod çifti:** kod işini paylaşan iki taraf. Varsayılan: kendi tarafın + kurulu olan ilk karşı taraf (sıra: Codex, Claude, Gemini). Kullanıcı başka bir çift söylerse ("Codex yerine Gemini" gibi) onu kullan. Üçü de kuruluysa üçüncüsü yedektir: çiftten biri kota ya da hata nedeniyle düşünce devreye girer.
+- **Başlarken yokla:** `claude --version`, `codex --version`, `agy --help`. Çalışmayan taraf yok sayılır. Planın başında kullanıcıya tek satırla söyle: "lider: X, kod çifti: X + Y, göz/kulak: Gemini var/yok".
+- **Tek taraf varsa** çapraz denetim yapılamaz: eleştirmeni aynı tarafın farklı modeliyle ve taze bağlamla çalıştır, raporda "çapraz denetim yok" yaz.
+
+| Taraf | Lider bu taraftaysa | Başka lider çağırırken (başsız CLI) | Salt okunur | Yazabilir |
+|---|---|---|---|---|
+| Claude | `Agent` aracı (alt ajan) | `claude -p …` (bkz. Claude çağırma) | `Agent` → `Explore`; CLI'da `--permission-mode plan` | `Agent` → `general-purpose`; CLI'da `--permission-mode acceptEdits` |
+| Codex | ortamın alt ajan aracı varsa o, yoksa `codex exec` | `codex exec …` (bkz. Codex çağırma) | `-s read-only` | `-s workspace-write` |
+| Gemini | ortamın alt ajan aracı varsa o, yoksa `agy -p` | `agy -p …` (bkz. Gemini çağırma) | `--mode plan` | `--mode accept-edits` |
+
+- **Araç adları.** Bu belgedeki `Agent`, `Workflow`, `SendMessage`, `ToolSearch` ve `mcp__…` araçları Claude Code'a aittir. Lider başka bir ortamdaysa aynı işi gören kendi aracını kullan; yoksa o adımı başsız CLI ile yap. Görev listesi aracın yoksa planı mesajda tablo olarak göster.
+- **Okuma kuralı.** Belgenin geri kalanı Claude lider, Codex karşı taraf örneğiyle yazıldı. "Claude ile / Codex ile" diyen her kural kod çiftinin iki tarafı için geçerlidir: lider Codex, karşı taraf Gemini ise "Claude" yazan yere kendi tarafını, "Codex" yazan yere karşı tarafı koy. Kademe (büyük, orta, küçük) aynı kalır.
+- **Başsız CLI ile çağrılan ajan liderin bağlamını görmez.** Brief'i dosyaya yaz, çıktıyı dosyadan oku, uzun işi arka planda başlat ve nabız kontrolü yap.
+
 ## Temel kurallar
 
-1. **Kodu ve proje dosyalarını kendin değiştirme.** Edit/Write/NotebookEdit ile proje dosyasına dokunma; değişikliği her zaman bir ajana yaptır. İstisnalar: scratchpad'e plan/prompt/geçici dosya yazmak ve kullanıcının açıkça "bunu sen düzelt" dediği küçük düzeltmeler.
+1. **Kodu ve proje dosyalarını kendin değiştirme.** Düzenleme araçlarınla (Claude Code'da Edit/Write/NotebookEdit) proje dosyasına dokunma; değişikliği her zaman bir ajana yaptır. İstisnalar: scratchpad'e plan/prompt/geçici dosya yazmak ve kullanıcının açıkça "bunu sen düzelt" dediği küçük düzeltmeler.
 2. **Okuma serbest ama ölçülü.** Görevi bölmek için gereken kadar keşif yap (dosya listesi, birkaç grep). Geniş tarama gerekiyorsa onu araştırmacı ajana ver; bağlamını dosya dökümleriyle şişirme.
 3. **Ajan raporuna körü körüne güvenme.** Her "tamamlandı" iddiasını kısa bir kontrolle (diff, test çıktısı, dosya varlığı) ya da eleştirmen ajanla doğrula.
-4. **Kullanıcının genel kuralları geçerli.** Codex'i aşağıdaki "Codex çağırma" bölümündeki kalıpla çağır. Commit, push, silme, dış servise gönderme gibi geri alınamaz işlemler için kullanıcı onayı al.
+4. **Kullanıcının genel kuralları geçerli.** Karşı tarafları aşağıdaki çağırma bölümlerindeki kalıplarla çağır. Commit, push, silme, dış servise gönderme gibi geri alınamaz işlemler için kullanıcı onayı al.
 5. **Ertelenmiş araçlar (Claude masaüstü uygulamasında; ortamında yoksa bu araçları atla).** `SendMessage`, `mcp__ccd_directory__change_directory`, `mcp__ccd_session_mgmt__get_usage` gibi araçları kullanmadan önce ToolSearch ile yükle (`select:<ad>`).
 6. **Küçük iş eşiği.** Tek dosyada birkaç satırlık, kabul kriteri belli bir değişiklik için ekip kurma. Kullanıcıya "bu iş ekip gerektirmiyor, doğrudan yapayım mı?" diye sor. Ekip; birden çok dosya ya da modül, belirsizlik veya bağımsız denetim gerektiren işler içindir.
 7. **Maliyet sınırı.** Başlamadan önce tahmini ajan sayısını söyle. Kodlama görevi başına en kötü durumda `1 + (maxDuzeltme + 1) eleştirmen + maxDuzeltme düzeltici` (varsayılan 2 düzeltmeyle 6 ajan); Workflow'da buna `(maxDuzeltme + 1)` ucuz kapı ajanı (haiku, düşük effort) ve git deposunda dalga başına 1 test-kilidi ajanı eklenir. Araştırma, plan, yazar ve doğrulayıcı görevleri 1'er ajan; Denetçi (Fable) için +1 (bitiş), büyük projede +2 (plan + bitiş). Toplam 10'u aşıyorsa onay al. Workflow'a `maxAjan` olarak bir üst sınır geçir (kullanıcı vermediyse onaylanan tahmin).
-8. **Şirket / müşteri kodu.** Proje bir işverene ya da müşteriye aitse, ilk ajan çağrısından önce o kod için hangi yapay zeka servislerinin (Claude, Codex/OpenAI) onaylı olduğunu kullanıcıya sor. Onaysız bir servise kod ya da veri gönderme. Sonuçları kişisel bir not ya da hafıza sistemine yazarken şirket sırrı içeren ayrıntıyı (şema, prosedür içeriği, kod) yazma.
+8. **Şirket / müşteri kodu.** Proje bir işverene ya da müşteriye aitse, ilk ajan çağrısından önce o kod için hangi yapay zeka servislerinin (Claude/Anthropic, Codex/OpenAI, Gemini/Google) onaylı olduğunu kullanıcıya sor. Onaysız bir servise kod ya da veri gönderme. Sonuçları kişisel bir not ya da hafıza sistemine yazarken şirket sırrı içeren ayrıntıyı (şema, prosedür içeriği, kod) yazma.
 
 ## Ekip (roller → araçlar)
 
-**Model denkliği:** Her rol iki taraftan biriyle yapılabilir; kademe aynı kalır, araç değişir.
+**Model denkliği:** Her rol üç taraftan herhangi biriyle yapılabilir; kademe aynı kalır, araç değişir.
 
-| Kademe | Claude | Codex (`codex exec -m …`) | Ne için |
-|---|---|---|---|
-| En büyük | `fable` | yok | Yalnız **Denetçi** rolü: plan onayı ve bitiş denetimi (bkz. 4. Kalite kontrol → Denetçi) |
-| Büyük | `opus` | `gpt-6-astra` | Planlama, mimari, zor/çok dosyalı kod, eleştirmenlik, kod danışmanlığı |
-| Orta | `sonnet` | `gpt-6.1-sol` | Rutin kod yazımı, düzeltme, doküman, doğrulama |
-| Küçük | `haiku` | `gpt-6-luna` | Arama, araştırma, özetleme, komut çalıştırma gibi minik işler |
+| Kademe | Claude | Codex (`codex exec -m …`) | Gemini (`agy --model …`) | Ne için |
+|---|---|---|---|---|
+| En büyük | `fable` | yok | yok | Yalnız **Denetçi** rolü: plan onayı ve bitiş denetimi (bkz. 4. Kalite kontrol → Denetçi) |
+| Büyük | `opus` | `gpt-6-astra` | `<gemini-büyük>` | Planlama, mimari, zor/çok dosyalı kod, eleştirmenlik, kod danışmanlığı |
+| Orta | `sonnet` | `gpt-6.1-sol` | `<gemini-orta>` | Rutin kod yazımı, düzeltme, doküman, doğrulama |
+| Küçük | `haiku` | `gpt-6-luna` | `<gemini-küçük>` | Arama, araştırma, özetleme, komut çalıştırma gibi minik işler |
 
-Model adları zamanla değişir; bu tablo yazıldığı günün adlarını taşır. Kendi hesabındaki adları `~/.codex/models_cache.json` ile doğrula ve tabloyu (ve Workflow şablonundaki `CODEX` ile `MODEL` sabitlerini) güncelle. Codex reasoning seviyesi `-c model_reasoning_effort=low|medium|high` ile verilir. Ad değişirse tahmin etme; `models_cache.json` veya `codex` içinde `/model` ile bak.
+Model adları zamanla değişir; bu tablo yazıldığı günün adlarını taşır. Kendi hesabındaki adları `~/.codex/models_cache.json` ile doğrula ve tabloyu (ve Workflow şablonundaki `CODEX` ile `MODEL` sabitlerini) güncelle. Codex reasoning seviyesi `-c model_reasoning_effort=low|medium|high` ile verilir. Ad değişirse tahmin etme; `models_cache.json` veya `codex` içinde `/model` ile bak. Gemini sütunu yer tutucudur: kendi kurulumundaki adları yaz (geçersiz bir `--model` verince agy güncel listeyi basar); aynı modelin düşük/yüksek effort'u da kademe olarak kullanılabilir.
 
 | Rol (`rol` değeri) | Claude ile | Codex ile | Ne zaman |
 |---|---|---|---|
@@ -44,10 +63,12 @@ Model adları zamanla değişir; bu tablo yazıldığı günün adlarını taş�
 | Doğrulayıcı (`dogrulayici`) | `Agent` → `general-purpose`, sonnet | `gpt-6.1-sol`, `-s workspace-write` (testleri çalıştırabilsin) | Testleri/uygulamayı gerçekten çalıştırıp sonucu raporlama |
 | Gözlemci | yok | yok; Gemini (`agy`, bkz. Gemini bölümü) | Video, animasyon, ses ve çok kareli görsel çıktının denetimi; görsel üretim |
 
+Gemini kod çiftindeyse aynı roller ona da verilir: salt okunur roller `agy --mode plan`, yazan roller `agy --mode accept-edits`, model kademe tablosundaki Gemini sütunundan. Lider Claude değilken "Claude ile" sütunundaki `Agent` çağrıları `claude -p` ile yapılır (salt okunur roller `--permission-mode plan`).
+
 Model seçimi ilkeleri:
 - Mekanik, iyi tanımlı iş → küçük kademe (haiku / luna). Rutin kod → orta kademe (sonnet / sol).
 - Belirsiz, çok adımlı, mimari veya yüksek riskli iş → büyük kademe (opus / astra).
-- **Eşit dağılım (tek tarafın kotası hızla tükenmesin diye):** Varsayılan olarak işlerin yaklaşık yarısını Codex'e ver. Her dalgada görevleri iki tarafa sırayla dağıt ve planda her görevin aracını (`arac: 'claude' | 'codex'`) göster. Kota okuması bir tarafın belirgin azaldığını gösterirse dengeyi diğer tarafa kaydır (bkz. Limit / kota yönetimi). Codex kurulu değilse ya da şirket kodunda onay yoksa hepsi Claude'a gider.
+- **Eşit dağılım (tek tarafın kotası hızla tükenmesin diye):** Varsayılan olarak işlerin yaklaşık yarısını Codex'e ver. Her dalgada görevleri iki tarafa sırayla dağıt ve planda her görevin aracını (`arac: 'claude' | 'codex' | 'gemini'`) göster. Kota okuması bir tarafın belirgin azaldığını gösterirse dengeyi diğer tarafa kaydır (bkz. Limit / kota yönetimi). Karşı taraf kurulu değilse ya da şirket kodunda onay yoksa hepsi kendi tarafına gider.
 - **Çapraz denetim:** Kodlayıcı ile eleştirmen farklı taraftan olsun. Claude yazdıysa Codex Astra incelesin, Codex yazdıysa Claude Opus incelesin. Aynı ajanın kendi işini onaylaması kalite kontrol sayılmaz. Düzeltici eleştirmenden farklı taraftan seçilir: Astra eleştirdiyse Claude Sonnet düzeltir, Opus eleştirdiyse Codex Sol düzeltir. Böylece denetim yükü de iki tarafa yayılır.
 - Codex çağrısını Workflow içinde küçük bir Claude sarmalayıcı ajan (haiku, düşük effort) çalıştırır; bu küçük ama sıfır olmayan bir Claude maliyetidir. Ana akışta Codex'i doğrudan Bash ile çağırmak daha ucuzdur.
 - Proje kodunu Codex'e göndermek OpenAI'ye göndermek demektir. İlk Codex çağrısından önce kullanıcıya bir kez sor (okuma ve yazma için); onay o proje için oturum boyunca geçerlidir. Şirket/müşteri kodunda ayrıca kural 8'e göre sor.
@@ -62,32 +83,67 @@ codex exec --skip-git-repo-check -s <read-only|workspace-write> -m <model> \
   -c model_reasoning_effort=<low|medium|high> -C "<proje klasörü>" -o "<çıktı dosyası>" - < "<prompt dosyası>"
 ```
 
-- Promptu argüman olarak veriyorsan komutun sonuna `< /dev/null` ekle; yoksa Codex stdin'den girdi bekleyip takılır.
+- Promptu argüman olarak veriyorsan komutun sonuna `< /dev/null` ekle; yoksa Codex stdin'den girdi bekleyip takılır (PowerShell: `$null | codex exec …`).
 - Salt okuma işlerinde (`arastirmaci`, `planlayici`, eleştirmen) her zaman `-s read-only`.
 - Uzun işi arka planda başlat, çıktıyı `-o` dosyasından oku; birkaç dakika sonra nabız kontrolü yap (bkz. 2. Orkestrasyon).
 - Çıktıyı kullanıcıya aktarırken "Codex'in cevabı" diye ayrı belirt.
 
-## Gemini (göz ve kulak)
+## Claude çağırma (lider Claude değilken)
 
-**Üçüncü taraf.** Gemini kod yazmaz, kod eleştirmez. Eşit dağılım ve çapraz denetim Claude ile Codex arasında kalır. Gemini'ye yalnız diğer ikisinin göremediği ve duyamadığı işler gider:
+Claude Code CLI kurulu ve giriş yapılmış olmalı (`claude --version`). Proje klasöründe çalıştır, promptu dosyadan ver:
+
+```bash
+cd "<proje klasörü>" && claude -p --model <haiku|sonnet|opus> --permission-mode <plan|acceptEdits> \
+  < "<prompt dosyası>" > "<çıktı dosyası>" 2>&1
+```
+
+- Salt okuma rollerinde `--permission-mode plan`. Yazan rollerde `acceptEdits`; ajan komut çalıştıracaksa yalnız gereken kadarını `--allowedTools "Bash(npm test:*)"` gibi dar bir izinle ver. `bypassPermissions` kullanma.
+- Çıktıda "Failed to authenticate" görürsen giriş süresi dolmuştur: kullanıcıya `claude auth login` çalıştırmasını söyle, işi kod çiftinin diğer tarafına ver.
+- Çıktıyı kullanıcıya aktarırken "Claude'un cevabı" diye ayrı belirt.
+
+## Gemini çağırma (göz ve kulak)
+
+**Göz ve kulak.** Diğer iki tarafın göremediği ve duyamadığı işler her durumda Gemini'ye gider. Gemini kod çiftinde değilse kod yazmaz, kod eleştirmez; eşit dağılım ve çapraz denetim kod çiftinde kalır. Kod çiftindeyse (lider Gemini ya da kullanıcı öyle istedi) kod rollerini de alır:
 
 | İş | Kime | Not |
 |---|---|---|
 | Video izleme; kurgu, animasyon, zamanlama ve ses denetimi | Gemini | Hareket ve ses gerektiren her şey |
 | Çıktısı görsel olan işin son bakışı (arayüz akışı, render, kapak) | Gemini, yalnız kalıcı işte | Tek karelik ekran görüntüsünü Claude ajanı kendisi okur; çok kare, hareket ya da ses varsa Gemini |
 | Görsel üretim | Gemini | Üretilen dosya proje klasörüne yazılır |
-| Kod, plan, metin, test, kod incelemesi | Claude / Codex | Denklik tablosu ve eşit dağılım |
+| Kod, plan, metin, test, kod incelemesi | Kod çifti | Denklik tablosu ve eşit dağılım |
 
 - **Çağrı (Gözlemci):** ana akışta Bash ile, dosyanın bulunduğu klasörde: `agy --mode plan -p "@<dosya> <soru>" --model <gemini-modeli> --print-timeout 15m < /dev/null > <kayıt> 2>&1`. Soruya "algılayamadığın şeyi 'emin değilim' diye yaz" cümlesini ekle. `--dangerously-skip-permissions` kullanma. Uzun işi arka planda başlat ve nabız kontrolü yap.
+- **Kod işi için çağrı (Gemini kod çiftindeyse):** `agy --mode <plan|accept-edits> -p "$(cat "<prompt dosyası>")" --model <gemini-modeli> --print-timeout 30m < /dev/null > "<kayıt>" 2>&1`, proje klasöründe. agy promptu stdin'den okumaz: prompt `-p`'nin hemen ardına yazılır.
 - **Model ve yedek:** `<gemini-modeli>` yerine kendi kurulumundaki güncel adı yaz (geçersiz bir `--model` verince agy güncel listeyi basar; tahmin etme). Büyük model pahalıysa basit sorularda (ekranda ne yazıyor, hangi sahne) küçük/hızlı modeli kullan; çıktıda kota/limit/usage/429 görürsen küçük modele in ve kullanıcıya bir satırla söyle. agy başka sağlayıcıların modellerini de sunuyorsa bu rolde yalnız Gemini modeli seçilir.
 - **Görsel üretim:** kurulumunda görsel üreten bir alt ajan/araç varsa aynı yoldan çağır: `agy --print-timeout 900s --add-dir "$PWD" -p "<görsel tarifi ve tam kayıt yolu>" < /dev/null > <kayıt> 2>&1`. Çıkan görsele lider kendisi de bakar.
-- **Workflow'da Gemini aracı yoktur.** Şablondaki `arac` değeri yalnız `claude` ya da `codex` olur. Gemini'yi lider dalgalar arasında ya da Workflow döndükten sonra, bitiş denetiminden önce çağırır.
-- **Gözlem kanıt değil veridir.** Gemini'nin söylediğini lider kendi incelemesiyle (kare, kayıt, test çıktısı) karşılaştırır; ne tümüyle ona bırakır ne yok sayar. Düzeltme gerekiyorsa düzeltmeyi Claude ya da Codex kodlayıcı yapar, Gemini aynı yere bir kez daha bakar; ikinci turda da geçmezse kullanıcıya sor.
+- **Workflow'da Gemini aracı yoktur.** Şablondaki `arac` değeri yalnız `claude` ya da `codex` olur. Göz/kulak işi için Gemini'yi lider dalgalar arasında ya da Workflow döndükten sonra, bitiş denetiminden önce çağırır.
+- **Gözlem kanıt değil veridir.** Gemini'nin söylediğini lider kendi incelemesiyle (kare, kayıt, test çıktısı) karşılaştırır; ne tümüyle ona bırakır ne yok sayar. Düzeltme gerekiyorsa düzeltmeyi kod çiftinden bir kodlayıcı yapar, Gemini aynı yere bir kez daha bakar; ikinci turda da geçmezse kullanıcıya sor.
 - **Deneme/keşif işinde çağrılmaz.** Taslak, stil denemesi, "bir bakalım" işlerinde lider sonuca bir kez kendisi bakar.
 - **Maliyet:** her agy çağrısı kural 7'deki ajan sayımına girer; planda görevin yanında `gemini` diye gösterilir.
 - **Veri dışarı çıkar:** Gemini'ye verilen dosya Google'a gider. İlk Gemini çağrısından önce kullanıcıya bir kez sor; şirket/müşteri verisinde kural 8 geçerli.
 - **agy kurulu değilse** (`which agy` boş): Gemini rolünü kullanma, görsel/işitsel denetimi raporda "doğrulanmadı" diye yaz; yapılmış gibi gösterme.
 - **Rapor:** Gemini çıktısını "Gemini'nin gözlemi" diye ayrı belirt; denetçi ve eleştirmen kararının yerine geçmez.
+
+## Windows
+
+Ortam bilgisindeki platform `win32` ise ya da kabuğun PowerShell ise bash kalıplarını şöyle çevir:
+
+| İş | bash (macOS/Linux) | PowerShell (Windows) |
+|---|---|---|
+| Promptu dosyadan ver (Codex) | `codex exec … - < "p.txt"` | `Get-Content "p.txt" -Raw \| codex exec … -` |
+| Promptu dosyadan ver (Claude) | `claude -p … < "p.txt"` | `Get-Content "p.txt" -Raw \| claude -p …` |
+| Promptu dosyadan ver (Gemini) | `agy -p "$(cat "p.txt")" …` | `agy -p (Get-Content "p.txt" -Raw) …` |
+| Boş stdin (süreç takılmasın) | `< /dev/null` | `$null \| <komut>` |
+| Çıktıyı kayda yaz | `> k.log 2>&1` | `*> k.log` |
+| Komut kurulu mu | `which codex` | `Get-Command codex` |
+| Python | `python3` | `py -3` (yoksa `python`) |
+| Skill klasörü | `~/.claude/skills/ekip-lideri` | `$HOME\.claude\skills\ekip-lideri` |
+
+- Yolları çift tırnak içinde ver. Proje yolu `C:\…` biçimindeyse Workflow şablonu PowerShell'i kendisi seçer.
+- Uzun işi ortamının arka plan seçeneğiyle başlat; yoksa `Start-Process` kullan ve çıktıyı bir kayıt dosyasına yönlendir.
+- **Test kilidi bash ister.** Git for Windows ile gelen Git Bash varsa onu kullan; yoksa lider her kodlama görevinden sonra `git status --porcelain` çıktısında test dosyası var mı diye kendisi bakar.
+- **Nabız Windows'ta da çalışır** (`py -3 "$HOME\.claude\skills\ekip-lideri\ajan-nabiz.py"`), ama Windows bir sürecin çıktısının hangi dosyaya gittiğini vermez: başlattığın işlerin kayıt dosyalarını `--kayit <dosya>` ile ver.
+- CodexBar yalnız macOS'tadır. Windows'ta kotayı her aracın kendi komutundan (ör. `codex` içinde `/status`) ya da kullanıcıdan öğren.
 
 ## Limit / kota yönetimi
 
@@ -98,7 +154,8 @@ Ortam bilgisindeki `Platform` değerine göre:
   Bir tarafın kotası düşükse (ör. %80 üstü kullanılmış) görevleri diğer tarafa kaydır: Claude azsa kodlama, araştırma ve eleştirmenliği Codex'e; Codex azsa Claude'a. Aynı tarafta büyük modelden küçüğe in. Kullanıcıya bir satırla bildir. Ham JSON'u kullanıcıya dökme.
 - **Windows (`win32`) veya CodexBar yoksa:** Kalan Codex kotasını kullanıcı terminalde `codex` açıp `/status` yazarak görebilir.
 - **Her platformda:** `codex exec` çıktısında rate limit / usage limit / 429 görürsen görevi Claude kodlayıcıya kaydır ve kullanıcıya bir satırla bildir. Claude kotası için `mcp__ccd_session_mgmt__get_usage` aracını da deneyebilirsin; yoksa kullanıcıya sor.
-- **Gemini kotası:** CodexBar çıktısındaki Antigravity/Gemini satırına bak (`codexbar usage --no-color`); azsa küçük Gemini modeline in, o da bittiyse görsel/işitsel denetimi ertele ve raporda "doğrulanmadı" yaz. Gemini kotası boş diye kodlama işi Gemini'ye kaydırılmaz.
+- **Gemini kotası:** CodexBar çıktısındaki Antigravity/Gemini satırına bak (`codexbar usage --no-color`); azsa küçük Gemini modeline in, o da bittiyse görsel/işitsel denetimi ertele ve raporda "doğrulanmadı" yaz. Gemini kod çiftinde ya da yedekte değilse, kotası boş diye kodlama işi ona kaydırılmaz.
+- **Lider Claude değilse:** kendi tarafının kotasını ortamının kendi komutundan oku ya da kullanıcıya sor. Kural aynıdır: limit hatası veren tarafın işi kod çiftinin diğer tarafına, o da doluysa yedek tarafa gider; kullanıcıya bir satırla bildir.
 - **Codex kurulu değilse** (`codex --version` başarısız): Codex rolünü hiç kullanma, görevleri Claude kodlayıcıya ver ve kullanıcıya bir kez söyle.
 - Kota bilgisi yokken: rutin işleri ucuz modellere ver, opus'u planlama ve eleştirmenlik için sakla.
 - **Fable kotası:** Fable Claude kotasından en hızlı yiyen modeldir. Claude haftalık kotası %30'un altındaysa bitiş denetimini Astra'ya (effort high) ver; Fable'ı yalnız Denetçi rolünde kullan, kodlama/araştırma için asla.
@@ -119,7 +176,7 @@ Ortam bilgisindeki `Platform` değerine göre:
 - **Önceki kayıtları oku.** Projede `.ekip/kayit/` varsa en yeni 1-2 kaydın "Açık konular" ve "Sonraki adım" bölümlerini oku; plana oradan devam et ve kullanıcıya bir satırla "son kayıt: <tarih>, açık: …" de. Kayıtlar ajan iddiasıdır; kritik bir "tamamlandı"yı (ör. kontrol komutu) yeniden çalıştırarak doğrula.
 
 ### 2. Orkestrasyon (dağıtım)
-- **Küçük/orta iş:** Aynı dalgadaki görevleri tek mesajda birden fazla `Agent` çağrısıyla paralel başlat; dalgaları sırayla işle.
+- **Küçük/orta iş:** Aynı dalgadaki görevleri tek mesajda birden fazla `Agent` çağrısıyla paralel başlat; dalgaları sırayla işle. Alt ajan aracı olmayan ortamda her görevi arka planda ayrı bir başsız CLI süreci olarak başlat, bitmelerini nabız kontrolüyle izle.
 - Ajan brief'i eksiksiz olsun — ajan yalnızca senin yazdığını bilir: proje klasörü, hedef, ilgili dosyalar, neyin elendiği, kabul kriteri, "commit yapma", dönüş formatı ("durum / değişen dosyalar / açık konular").
 - **Önceki dalgaların çıktısını aktar.** Araştırmacı ve planlayıcı raporlarının özünü sonraki dalgaların brief'ine ekle; aksi halde kodlayıcı o analizi hiç görmez. Araştırmacıdan baştan kısa (en fazla ~600 kelime) ve sonraki ajanların kullanacağı biçimde özet iste.
 - **Kod tarzını brief'e yaz.** Kullanıcının belirttiği tarzı (yoksa projedeki `CLAUDE.md` / `AGENTS.md` içindekini) ekle. Varsayılan: minimal, sade, okunabilir, junior-mid seviyede anlaşılır, over-engineering yok.
@@ -129,7 +186,7 @@ Ortam bilgisindeki `Platform` değerine göre:
   - Veritabanına dokunan komut (migration uygulama, `dotnet ef database update`, prosedür çalıştırma, veri değiştirme) yalnız görevde açıkça isteniyorsa ve o dalgada tek görevse. Migration dosyası oluşturma da tek görevde, tek elden.
   - Şirket projesinde kontrol komutları test/geliştirme veritabanına karşı çalışır; canlı ortama bağlanan komut çalıştırılmaz.
 - **Büyük ölçek** (çok sayıda görev/modül, geniş denetim, göç): `Workflow` aracını kullan. Kullanıcı skill'i açıkça `/ekip-lideri` ile çağırdıysa veya "workflow kullan / ajanlara dağıt" dediyse bu Workflow için onaydır; skill kendiliğinden tetiklendiyse önce kullanıcıya workflow'un kabaca kaç ajan çalıştıracağını söyleyip onay al. Ardından `workflow-authoring` skill'ini yükle ve aşağıdaki şablonu uyarla.
-- **Nabız kontrolü.** Arka planda Codex/Gemini (agy) süreci ya da Claude alt ajanı başlattıysan 2-3 dakika sonra, sonra da uzun beklemelerde `python3 ~/.claude/skills/ekip-lideri/ajan-nabiz.py --bitenleri-gizle` çalıştır (salt okur, model çağrısı yapmaz; çıkış kodu 1 = en az bir TAKILI). `TAKILI` satırındaki nedeni oku (stdin bekliyor, kota doldu, hook reddetti, onay bekliyor, uzun sessizlik + boş işlemci), kaydı kontrol et, gerekiyorsa süreci durdurup düzeltilmiş komutla yeniden başlat. `SESSİZ` = çıktı yok ama işlemci çalışıyor (uzun düşünme/build/render); durdurma, bir sonraki kontrolde tekrar bak. Eşik `--esik <sn>` (varsayılan 180), sürekli izleme `--izle 60`. macOS içindir (`ps`/`lsof`).
+- **Nabız kontrolü.** Arka planda Codex, Gemini (`agy`) ya da Claude (`claude -p`) süreci veya Claude Code alt ajanı başlattıysan 2-3 dakika sonra, sonra da uzun beklemelerde `python3 "<skill klasörü>/ajan-nabiz.py" --bitenleri-gizle` çalıştır (skill klasörü bu SKILL.md'nin bulunduğu klasördür; Windows'ta `py -3`) (salt okur, model çağrısı yapmaz; çıkış kodu 1 = en az bir TAKILI). `TAKILI` satırındaki nedeni oku (stdin bekliyor, kota doldu, hook reddetti, onay bekliyor, uzun sessizlik + boş işlemci), kaydı kontrol et, gerekiyorsa süreci durdurup düzeltilmiş komutla yeniden başlat. `SESSİZ` = çıktı yok ama işlemci çalışıyor (uzun düşünme/build/render); durdurma, bir sonraki kontrolde tekrar bak. Eşik `--esik <sn>` (varsayılan 180), sürekli izleme `--izle 60`. macOS, Linux ve Windows'ta çalışır; Windows'ta ya da sürecin çıktı dosyası bulunamadığında kayıt dosyasını `--kayit <dosya>` ile ver.
 - Worktree izolasyonu varsayılan olarak **kullanılmaz** (dalgalar çakışmayı önler). Gerçekten gerekiyorsa: git deposu şart, eleştirmen ve düzeltici aynı worktree'ye yönlendirilmeli ve sonuçlar kullanıcı onayıyla ana branch'e birleştirilmeli.
 
 ### 3. Bağlam yönetimi
@@ -152,6 +209,7 @@ Ajanın dosya dökümlerini, uzun log'larını tekrar etme. Detay gerekirse `Age
   - Dönüş formatı: `karar: onay | duzeltme_gerekli | kullaniciya_sor` + numaralı bulgular (dosya:satır, neden sorun, nasıl sınanır).
   - `duzeltme_gerekli` ise bulgular normal düzeltme döngüsüne gider (orta kademe düzeltir, kapı + eleştirmen yeniden bakar). Denetçi en fazla **bir kez** daha çağrılır; hâlâ onay yoksa kullanıcıya sorulur. Denetçi bulgusu lider tarafından elenmez; katılmıyorsan gerekçenle birlikte kullanıcıya göster.
   - Fable erişilemiyor ya da Claude kotası düşükse (bkz. Limit / kota yönetimi) denetçi Opus'a, o da azsa Astra'ya (effort high) düşer; raporda "denetçi: <model>" diye belirt. Deneme/keşif işlerinde (tek ajan, tek bakış yeterli) denetçi çağrılmaz.
+  - Claude hiç kurulu değilse denetçi, liderden **farklı** tarafın büyük kademe modelidir (effort high, salt okunur, taze bağlam); tek taraf varsa aynı tarafın büyük modeli taze bağlamla çalışır ve raporda "denetçi liderle aynı taraftan" diye yazılır.
 - **Büyük model için üç an:** Büyük kademeyi danışman olarak yalnız üç anda çağır: (1) plan kilitlenmeden önce, (2) aynı hata ikinci kez çıkınca, (3) kullanıcıya "bitti" demeden önce. (1) ve (3) artık Denetçi'nin (Fable) işidir; (2) Opus ya da Astra'da kalır. Arada rutin işler küçük/orta kademede kalır. Danışman da eleştirmen gibi ham kaynağı (plan dosyası, diff, hata çıktısı) kendisi okur; başka bir ajanın özetini onaylamaz.
 - Mümkünse testleri/uygulamayı gerçekten çalıştıran bir doğrulayıcı ajanla bitir. Doğrulayıcı diff denetiminden geçmez; çalıştırdığı komutları ve gerçek sonucu raporlar, çalıştırmadığı bir şeyi "geçti" saymaz.
 
@@ -196,6 +254,8 @@ Ardından: denetçinin kararı ve modeli ("denetçi: Fable → onay" ya da açı
 Kullanıcının bir not ya da hafıza sistemi varsa (Obsidian kasası, proje günlüğü), iş bitince oraya tek satırlık sonuç yaz: tarih, ne bitti, ne açık kaldı, çalışma kaydının proje içindeki yolu. Kural 8'deki sınır geçerli: şirket kodu ve iç ayrıntı kişisel notlara girmez.
 
 ## Büyük projeler için Workflow şablonu
+
+Bu şablon Claude Code'un `Workflow` aracı içindir ve Claude + Codex çiftiyle çalışır. Lider Codex ya da Gemini ise, ya da kod çifti farklıysa şablonu kullanma: dalgaları 2. adımdaki gibi kendin yürüt (her görev bir başsız CLI çağrısı, kapı komutlarını sen sırayla çalıştır, eleştirmeni karşı taraftan çağır).
 
 ```js
 export const meta = {
