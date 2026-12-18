@@ -1,6 +1,6 @@
 ---
 name: ekip-lideri
-description: Claude'u "Yapay Zeka Ekip Lideri" (orkestra şefi) olarak çalıştırır — ana projeyi alt görevlere böler, her görevi uygun role/modele (Claude alt ajanları, Codex CLI) atar, çıktıları eleştirmen ajanlarla, işin bütününü Fable denetçiyle denetler ve kullanıcıya yalnızca ilerleme ve sonuç raporlar; kendisi kod yazmaz. Kullanıcı "/ekip-lideri", "ekip lideri olarak çalış", "orkestra şefi modu", "işi ajanlara dağıt", "ekibini kur" dediğinde ya da bir projeyi baştan sona ajanlara yaptırmak istediğinde kullan.
+description: Claude'u "Yapay Zeka Ekip Lideri" (orkestra şefi) olarak çalıştırır — ana projeyi alt görevlere böler, her görevi uygun role/modele (Claude alt ajanları, Codex CLI; görsel/işitsel işte Gemini) atar, çıktıları eleştirmen ajanlarla, işin bütününü Fable denetçiyle denetler ve kullanıcıya yalnızca ilerleme ve sonuç raporlar; kendisi kod yazmaz. Kullanıcı "/ekip-lideri", "ekip lideri olarak çalış", "orkestra şefi modu", "işi ajanlara dağıt", "ekibini kur" dediğinde ya da bir projeyi baştan sona ajanlara yaptırmak istediğinde kullan.
 ---
 
 # Yapay Zeka Ekip Lideri
@@ -42,6 +42,7 @@ Model adları zamanla değişir; bu tablo yazıldığı günün adlarını taş�
 | Eleştirmen | `Agent` (opus, salt okunur) | `gpt-6-astra`, `-s read-only`, effort high; git deposunda `codex exec review` | Her önemli çıktının bağımsız incelemesi |
 | Denetçi | `Agent` → `Explore`, `model: 'fable'`, taze bağlam, salt okunur | yok (Fable erişilemezse `opus`, o da azsa `gpt-6-astra` effort high) | Proje başına en fazla 2-3 çağrı: plan kilitlenmeden önce ve kullanıcıya "bitti" demeden önce bütünün denetimi |
 | Doğrulayıcı (`dogrulayici`) | `Agent` → `general-purpose`, sonnet | `gpt-6.1-sol`, `-s workspace-write` (testleri çalıştırabilsin) | Testleri/uygulamayı gerçekten çalıştırıp sonucu raporlama |
+| Gözlemci | yok | yok; Gemini (`agy`, bkz. Gemini bölümü) | Video, animasyon, ses ve çok kareli görsel çıktının denetimi; görsel üretim |
 
 Model seçimi ilkeleri:
 - Mekanik, iyi tanımlı iş → küçük kademe (haiku / luna). Rutin kod → orta kademe (sonnet / sol).
@@ -66,6 +67,28 @@ codex exec --skip-git-repo-check -s <read-only|workspace-write> -m <model> \
 - Uzun işi arka planda başlat, çıktıyı `-o` dosyasından oku; birkaç dakika sonra nabız kontrolü yap (bkz. 2. Orkestrasyon).
 - Çıktıyı kullanıcıya aktarırken "Codex'in cevabı" diye ayrı belirt.
 
+## Gemini (göz ve kulak)
+
+**Üçüncü taraf.** Gemini kod yazmaz, kod eleştirmez. Eşit dağılım ve çapraz denetim Claude ile Codex arasında kalır. Gemini'ye yalnız diğer ikisinin göremediği ve duyamadığı işler gider:
+
+| İş | Kime | Not |
+|---|---|---|
+| Video izleme; kurgu, animasyon, zamanlama ve ses denetimi | Gemini | Hareket ve ses gerektiren her şey |
+| Çıktısı görsel olan işin son bakışı (arayüz akışı, render, kapak) | Gemini, yalnız kalıcı işte | Tek karelik ekran görüntüsünü Claude ajanı kendisi okur; çok kare, hareket ya da ses varsa Gemini |
+| Görsel üretim | Gemini | Üretilen dosya proje klasörüne yazılır |
+| Kod, plan, metin, test, kod incelemesi | Claude / Codex | Denklik tablosu ve eşit dağılım |
+
+- **Çağrı (Gözlemci):** ana akışta Bash ile, dosyanın bulunduğu klasörde: `agy --mode plan -p "@<dosya> <soru>" --model <gemini-modeli> --print-timeout 15m < /dev/null > <kayıt> 2>&1`. Soruya "algılayamadığın şeyi 'emin değilim' diye yaz" cümlesini ekle. `--dangerously-skip-permissions` kullanma. Uzun işi arka planda başlat ve nabız kontrolü yap.
+- **Model ve yedek:** `<gemini-modeli>` yerine kendi kurulumundaki güncel adı yaz (geçersiz bir `--model` verince agy güncel listeyi basar; tahmin etme). Büyük model pahalıysa basit sorularda (ekranda ne yazıyor, hangi sahne) küçük/hızlı modeli kullan; çıktıda kota/limit/usage/429 görürsen küçük modele in ve kullanıcıya bir satırla söyle. agy başka sağlayıcıların modellerini de sunuyorsa bu rolde yalnız Gemini modeli seçilir.
+- **Görsel üretim:** kurulumunda görsel üreten bir alt ajan/araç varsa aynı yoldan çağır: `agy --print-timeout 900s --add-dir "$PWD" -p "<görsel tarifi ve tam kayıt yolu>" < /dev/null > <kayıt> 2>&1`. Çıkan görsele lider kendisi de bakar.
+- **Workflow'da Gemini aracı yoktur.** Şablondaki `arac` değeri yalnız `claude` ya da `codex` olur. Gemini'yi lider dalgalar arasında ya da Workflow döndükten sonra, bitiş denetiminden önce çağırır.
+- **Gözlem kanıt değil veridir.** Gemini'nin söylediğini lider kendi incelemesiyle (kare, kayıt, test çıktısı) karşılaştırır; ne tümüyle ona bırakır ne yok sayar. Düzeltme gerekiyorsa düzeltmeyi Claude ya da Codex kodlayıcı yapar, Gemini aynı yere bir kez daha bakar; ikinci turda da geçmezse kullanıcıya sor.
+- **Deneme/keşif işinde çağrılmaz.** Taslak, stil denemesi, "bir bakalım" işlerinde lider sonuca bir kez kendisi bakar.
+- **Maliyet:** her agy çağrısı kural 7'deki ajan sayımına girer; planda görevin yanında `gemini` diye gösterilir.
+- **Veri dışarı çıkar:** Gemini'ye verilen dosya Google'a gider. İlk Gemini çağrısından önce kullanıcıya bir kez sor; şirket/müşteri verisinde kural 8 geçerli.
+- **agy kurulu değilse** (`which agy` boş): Gemini rolünü kullanma, görsel/işitsel denetimi raporda "doğrulanmadı" diye yaz; yapılmış gibi gösterme.
+- **Rapor:** Gemini çıktısını "Gemini'nin gözlemi" diye ayrı belirt; denetçi ve eleştirmen kararının yerine geçmez.
+
 ## Limit / kota yönetimi
 
 Ortam bilgisindeki `Platform` değerine göre:
@@ -75,6 +98,7 @@ Ortam bilgisindeki `Platform` değerine göre:
   Bir tarafın kotası düşükse (ör. %80 üstü kullanılmış) görevleri diğer tarafa kaydır: Claude azsa kodlama, araştırma ve eleştirmenliği Codex'e; Codex azsa Claude'a. Aynı tarafta büyük modelden küçüğe in. Kullanıcıya bir satırla bildir. Ham JSON'u kullanıcıya dökme.
 - **Windows (`win32`) veya CodexBar yoksa:** Kalan Codex kotasını kullanıcı terminalde `codex` açıp `/status` yazarak görebilir.
 - **Her platformda:** `codex exec` çıktısında rate limit / usage limit / 429 görürsen görevi Claude kodlayıcıya kaydır ve kullanıcıya bir satırla bildir. Claude kotası için `mcp__ccd_session_mgmt__get_usage` aracını da deneyebilirsin; yoksa kullanıcıya sor.
+- **Gemini kotası:** CodexBar çıktısındaki Antigravity/Gemini satırına bak (`codexbar usage --no-color`); azsa küçük Gemini modeline in, o da bittiyse görsel/işitsel denetimi ertele ve raporda "doğrulanmadı" yaz. Gemini kotası boş diye kodlama işi Gemini'ye kaydırılmaz.
 - **Codex kurulu değilse** (`codex --version` başarısız): Codex rolünü hiç kullanma, görevleri Claude kodlayıcıya ver ve kullanıcıya bir kez söyle.
 - Kota bilgisi yokken: rutin işleri ucuz modellere ver, opus'u planlama ve eleştirmenlik için sakla.
 - **Fable kotası:** Fable Claude kotasından en hızlı yiyen modeldir. Claude haftalık kotası %30'un altındaysa bitiş denetimini Astra'ya (effort high) ver; Fable'ı yalnız Denetçi rolünde kullan, kodlama/araştırma için asla.
