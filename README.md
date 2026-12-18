@@ -41,8 +41,8 @@ flowchart TD
     A["<b>Auditor</b><br/>largest model, fresh context<br/>looks at the whole work"]
     S(["Team Lead reports to you"])
 
-    EKIP --> G
-    EKIP -.-> O
+    C --> G
+    C -.-> O
     G -->|"passed"| K
     G -->|"failed"| F
     K -->|"findings"| F

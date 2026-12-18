@@ -41,8 +41,8 @@ flowchart TD
     A["<b>Denetçi</b><br/>en büyük model, taze bağlam<br/>işin bütününe bakar"]
     S(["Ekip Lideri sana raporlar"])
 
-    EKIP --> G
-    EKIP -.-> O
+    C --> G
+    C -.-> O
     G -->|"geçti"| K
     G -->|"kaldı"| F
     K -->|"bulgular"| F
