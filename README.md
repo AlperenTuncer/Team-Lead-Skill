@@ -1,137 +1,143 @@
-# Ekip Lideri · yapay zeka ajanları için skill
+# Team Lead · a skill for AI agents
 
-Yapay zeka ajanını tek başına çalışan birinden **ekip liderine** çevirir. Lider işi alt görevlere böler, her görevi uygun role ve modele verir, çıktıları bağımsız ajanlara denetletir ve sana yalnız ilerleme ile sonucu raporlar. İşi kendisi yapmaz, yönetir.
+Türkçe sürüm: [tr/README.md](tr/README.md)
 
-İş kod olmak zorunda değil. Birden çok parçası olan ve bağımsız bir gözün bakması gereken her işte kullanılır:
+Turns an AI agent from someone who works alone into a **team lead**. The lead splits the work into subtasks, gives each task to the right role and model, has independent agents audit the outputs, and reports only progress and the result to you. It does not do the work itself. It manages it.
 
-| İş türü | Örnek | Ekip nasıl çalışır |
+The work does not have to be code. It fits any job that has several parts and needs an independent pair of eyes:
+
+| Type of work | Example | How the team works |
 |---|---|---|
-| Araştırma | "Şu üç aracı karşılaştır, kaynaklı rapor yaz" | Araştırmacılar paralel toplar, yazar birleştirir, eleştirmen iddiaları kaynağa karşı sınar |
-| Yazı ve doküman | Teklif, kılavuz, sunum metni, blog yazısı | Planlayıcı iskeleti çıkarır, yazarlar bölümleri yazar, eleştirmen tutarlılığa bakar |
-| Veri ve analiz | Tabloları temizle, özet çıkar, bulguları raporla | Bir ajan hesaplar, başka taraftan bir ajan sonucu yeniden hesaplayıp karşılaştırır |
-| Video ve görsel | Kurgu denetimi, kapak görseli, sahne listesi | Gemini izler ve dinler, lider onun gözlemini kendi incelemesiyle karşılaştırır |
-| Yazılım | Yeni özellik, hata düzeltme, taşıma | Kodlayıcılar yazar, kontrol komutu ve karşı taraftan eleştirmen denetler |
+| Research | "Compare these three tools and write a sourced report" | Researchers gather in parallel, the writer merges, the critic tests the claims against the sources |
+| Writing and documents | Proposal, guide, presentation text, blog post | The planner outlines, the writers draft the sections, the critic checks consistency |
+| Data and analysis | Clean the tables, summarize, report the findings | One agent computes, an agent from the other side recomputes the result and compares |
+| Video and visuals | Edit review, cover image, scene list | Gemini watches and listens, the lead compares its observations with its own review |
+| Software | New feature, bug fix, migration | Coders write, a control command and a critic from the other side audit |
 
-Üç sağlayıcıyla çalışır: **Claude** (Claude Code), **Codex** (OpenAI Codex CLI) ve **Gemini** (Antigravity CLI, `agy`). Lider bunlardan herhangi biri olabilir; skill'i hangi oturumda açarsan lider odur. İş iki taraf arasında paylaşılır ("çift"): Claude + Codex, Codex + Gemini ya da Claude + Gemini. Tek sağlayıcın varsa yine çalışır, yalnız çapraz denetim olmaz.
+It works with three providers: **Claude** (Claude Code), **Codex** (OpenAI Codex CLI) and **Gemini** (Antigravity CLI, `agy`). Any of them can be the lead: whichever session you open the skill in is the lead. The work is shared between two sides (a "pair"): Claude + Codex, Codex + Gemini or Claude + Gemini. With only one provider it still works, but there is no cross review.
 
-macOS, Linux ve Windows için yazıldı; neyin denendiği aşağıda.
+Written for macOS, Linux and Windows; what was actually tested is listed below.
 
-## Ne yapar
+## What it does
 
-- **İşi dalgalara böler.** Aynı dalgadaki görevler birbirine bağımlı olmaz ve aynı dosyaya dokunmaz; paralel çalışır.
-- **Rol ve model eşler.** Arama ve özet küçük modele, rutin yazım orta modele, planlama ve eleştiri büyük modele gider. Roller: araştırmacı, planlayıcı, yazar, kodlayıcı, eleştirmen, doğrulayıcı, gözlemci, denetçi.
-- **Çapraz denetim.** İşi bir taraf yaptıysa diğer taraf inceler. Yapan kendi işini onaylamaz.
-- **Kabul kriteri.** Her görevin "bitti" tanımı baştan yazılır; eleştirmen çıktıyı o kritere göre sınar, "güzel olmuş" demez.
-- **Göz ve kulak Gemini.** Video izleme, animasyon ve ses denetimi ile görsel üretim Gemini'ye gider.
-- **Denetçi.** İş bitmeden önce en büyük model, taze bağlamla işin bütününe bakar: hedef karşılandı mı, parçalar birbiriyle çelişiyor mu, sessizce düşen iş var mı.
-- **Kota dengesi.** İşleri iki tarafa yaklaşık eşit dağıtır; kotası azalan tarafı az kullanır.
-- **Çalışma kaydı.** Her çalışmanın sonunda iş klasörüne `.ekip/kayit/` altında kısa bir kayıt bırakır; sonraki oturum oradan devam eder.
+- **Splits the work into waves.** Tasks in the same wave do not depend on each other and do not touch the same file, so they run in parallel.
+- **Matches roles and models.** Search and summarizing go to the small model, routine writing to the mid-size model, planning and critique to the large model. Roles: researcher, planner, writer, coder, critic, verifier, observer, auditor.
+- **Cross review.** If one side did the work, the other side reviews it. Whoever did the work does not approve it.
+- **Acceptance criteria.** Each task's definition of "done" is written up front; the critic tests the output against that criterion instead of saying "looks good".
+- **Gemini as eyes and ears.** Watching video, reviewing animation and audio, and generating images go to Gemini.
+- **Auditor.** Before the work is finished, the largest model looks at the whole thing with fresh context: was the goal met, do the parts contradict each other, did any work silently drop out.
+- **Quota balance.** It splits the work roughly equally between the two sides and uses the side whose quota is running low less.
+- **Work record.** At the end of every run it leaves a short record under `.team/log/` in the work folder; the next session continues from there.
 
-İş yazılımsa iki koruma daha devreye girer:
+If the work is software, two more safeguards apply:
 
-- **Kontrol kapısı.** Her kodlama görevi önce senin belirlediğin komuttan (`npm test`, `dotnet build` gibi) geçer; geçmeyen iş eleştirmene bile gitmez.
-- **Test kilidi.** Kodlayıcı testleri değiştirip "geçti" diyemez; test dosyasına dokunan görev otomatik hata sayılır.
+- **Control gate.** Every coding task first has to pass a command you choose (such as `npm test` or `dotnet build`); work that fails does not even reach the critic.
+- **Test lock.** A coder cannot change the tests and then claim "it passed"; a task that touches a test file automatically counts as a failure.
 
-## Kurulum
+## Installation
 
 ```bash
 git clone https://github.com/AlperenTuncer/ekip-lideri-skill.git
 ```
 
-`ekip-lideri` klasörünü liderin skill klasörüne kopyala:
+Copy the `team-lead` folder into the lead's skills folder:
 
-| Lider | macOS / Linux | Windows (PowerShell) |
+| Lead | macOS / Linux | Windows (PowerShell) |
 |---|---|---|
-| Claude Code | `cp -r ekip-lideri-skill/ekip-lideri ~/.claude/skills/` | `Copy-Item -Recurse ekip-lideri-skill\ekip-lideri $HOME\.claude\skills\` |
-| Codex | `cp -r ekip-lideri-skill/ekip-lideri ~/.codex/skills/` | `Copy-Item -Recurse ekip-lideri-skill\ekip-lideri $HOME\.codex\skills\` |
-| Gemini (Antigravity) | `cp -r ekip-lideri-skill/ekip-lideri ~/.gemini/skills/` | `Copy-Item -Recurse ekip-lideri-skill\ekip-lideri $HOME\.gemini\skills\` |
+| Claude Code | `cp -r ekip-lideri-skill/team-lead ~/.claude/skills/` | `Copy-Item -Recurse ekip-lideri-skill\team-lead $HOME\.claude\skills\` |
+| Codex | `cp -r ekip-lideri-skill/team-lead ~/.codex/skills/` | `Copy-Item -Recurse ekip-lideri-skill\team-lead $HOME\.codex\skills\` |
+| Gemini (Antigravity) | `cp -r ekip-lideri-skill/team-lead ~/.gemini/skills/` | `Copy-Item -Recurse ekip-lideri-skill\team-lead $HOME\.gemini\skills\` |
 
-Ajanın skill'i kendiliğinden görmüyorsa klasörü istediğin yere koy ve oturumun başında şunu yaz: "`<yol>/ekip-lideri/SKILL.md` dosyasını oku ve ekip lideri olarak çalış."
+If the agent does not see the skill on its own, put the folder wherever you like and write this at the start of the session: "Read `<path>/team-lead/SKILL.md` and work as the team lead."
 
-Yalnız tek projede kullanmak için klasörü o projenin skill klasörüne (Claude Code'da `.claude/skills/`) kopyala.
+To use it in a single project only, copy the folder into that project's skills folder (`.claude/skills/` in Claude Code).
 
-## Kullanım
+The Turkish version of the skill lives in `tr/ekip-lideri`; install it the same way if you want it (copy `ekip-lideri-skill/tr/ekip-lideri`).
 
-```
-/ekip-lideri Türkiye'deki üç kargo firmasının iade süreçlerini karşılaştır, kaynaklı rapor yaz
-```
+## Usage
 
 ```
-/ekip-lideri Bu klasördeki toplantı notlarından müşteri teklifi hazırla
+/team-lead Compare the return processes of three shipping companies and write a sourced report
 ```
 
 ```
-/ekip-lideri Sipariş modülüne iade akışı ekle
+/team-lead Prepare a customer proposal from the meeting notes in this folder
 ```
 
-Ya da düz cümleyle: "ekip lideri olarak çalış", "işi ajanlara dağıt". Çifti sen de söyleyebilirsin: "Codex ve Gemini ile çalış".
+```
+/team-lead Add a returns flow to the order module
+```
 
-Lider önce kurulu tarafları yoklar, planı ve tahmini ajan sayısını gösterir, onayından sonra başlar.
+Or in plain words: "work as the team lead", "split the work among agents". You can also name the pair yourself: "work with Codex and Gemini".
 
-## Gereksinimler
+The lead first checks which sides are installed, shows you the plan and the estimated number of agents, and starts only after you approve.
 
-| Ne | Zorunlu mu | Not |
+## Requirements
+
+| What | Required? | Note |
 |---|---|---|
-| Claude Code, Codex CLI ya da Antigravity CLI | En az biri | Lider olarak. İkincisi kuruluysa çapraz denetim yapılır |
-| İkinci sağlayıcı | Hayır | Yoksa eleştirmen aynı tarafın farklı modelidir, rapor "çapraz denetim yok" der |
-| Antigravity CLI (`agy`) | Hayır | Gemini için; yoksa görsel/işitsel denetim raporda "doğrulanmadı" diye geçer |
-| `Workflow` aracı | Hayır | Yalnız Claude Code lider iken, büyük projede; yoksa lider dalgaları kendisi yürütür |
-| CodexBar | Hayır | macOS'ta kota okumak için; yoksa lider kotayı sana sorar |
-| Python 3 | Hayır | `ajan-nabiz.py` için; ek paket gerekmez |
-| Git Bash (Windows) | Hayır | Test kilidi için; yoksa lider test dosyalarına kendisi bakar |
+| Claude Code, Codex CLI or Antigravity CLI | At least one | As the lead. If a second one is installed, cross review is done |
+| A second provider | No | Without it the critic is a different model from the same side, and the report says "no cross review" |
+| Antigravity CLI (`agy`) | No | For Gemini; without it, visual/audio review shows up in the report as "not verified" |
+| `Workflow` tool | No | Only when Claude Code is the lead, on a large project; without it the lead runs the waves itself |
+| CodexBar | No | For reading quota on macOS; without it the lead asks you about the quota |
+| Python 3 | No | For `agent-pulse.py`; no extra packages needed |
+| Git Bash (Windows) | No | For the test lock; without it the lead checks the test files itself |
 
-## Kendine göre ayarla
+## Make it yours
 
-- **Model adları.** `SKILL.md` içindeki denklik tablosu ve Workflow şablonundaki `CODEX` / `MODEL` sabitleri yazıldığı günün model adlarını taşır. Kendi planında hangi modeller varsa onlarla değiştir. Gemini sütunu yer tutucudur (`<gemini-büyük>` gibi): kendi kurulumundaki adları yaz.
-- **Tarz.** Yazı için istediğin tonu, uzunluğu ve biçimi baştan söyle; lider bunu her ajanın görev metnine ekler. Kod için varsayılan "minimal, sade, okunabilir"; klasördeki `CLAUDE.md` / `AGENTS.md` farklı bir tarz söylüyorsa lider onu kullanır.
-- **Maliyet.** Araştırma, plan ve yazı görevleri birer ajan, denetçi bir ajan daha. Kodlama görevi başına en kötü durumda 6 ajan çalışır (yazan, eleştirenler, düzeltenler). Toplam 10'u aşarsa lider onay ister. Küçük işte ekip kurmaz, sana sorar.
+- **Model names.** The equivalence table in `SKILL.md` and the `CODEX` / `MODEL` constants in the Workflow template carry the model names of the day they were written. Replace them with the models in your own plan. The Gemini column is a placeholder (like `<gemini-large>`): write the names from your own setup.
+- **Style.** For writing, state the tone, length and format you want up front; the lead adds it to every agent's task text. For code the default is "minimal, plain, readable"; if a `CLAUDE.md` / `AGENTS.md` in the folder says a different style, the lead uses that.
+- **Cost.** Research, planning and writing tasks take one agent each, and the auditor one more. In the worst case a coding task runs 6 agents (the one who writes, the critics, the fixers). If the total goes over 10, the lead asks for approval. For small work it does not build a team; it asks you.
 
-## Bilmen gerekenler
+## Things to know
 
-- **Verin dışarı çıkar.** Claude'a verilen iş Anthropic'e, Codex'e verilen OpenAI'ye, Gemini'ye verilen Google'a gider. Lider bir karşı tarafı ilk kez çağırmadan önce sorar; şirket ya da müşteri verisinde hangi servislerin onaylı olduğunu ayrıca sorar.
-- **Çok ajan çok kota demektir.** Bu skill kaliteyi artırmak için tasarlandı, ucuz olmak için değil.
-- **Dil.** Skill Türkçe yazıldı; lider seninle Türkçe konuşur. Ajanlara giden görev metinleri de Türkçedir.
-- **Geri alınamaz işlemler.** Gönderme, yayınlama, silme, commit, push ve veritabanı değişikliği için lider her zaman onay ister.
-- **Skill metninin örnekleri çoğunlukla yazılımdan.** `SKILL.md` başındaki "İş türleri" bölümü her iş türü için kabulün nasıl sınanacağını ve yazılım terimlerinin kod dışı karşılıklarını (kontrol komutu, test kilidi, diff) verir; lider kod dışı işte onları uygular. Makinece sınanamayan görevler raporda "makinece doğrulanmadı" diye görünür.
-- **Küçük işte ekip kurulmaz.** Tek paragraflık bir yazı ya da tek dosyada birkaç satır için lider "bunu doğrudan yapayım mı" diye sorar.
-- **Skill metni Claude lider örneğiyle yazıldı.** Başka bir lider aynı kuralları kendi araçlarına çevirerek uygular ("Lider ve taraflar" bölümü bunu anlatır). Workflow şablonu yalnız Claude Code'da ve Claude + Codex çiftiyle çalışır.
+- **Your data leaves your machine.** Work given to Claude goes to Anthropic, work given to Codex goes to OpenAI, work given to Gemini goes to Google. The lead asks before calling a counterpart for the first time; for company or customer data, also ask which services are approved.
+- **Many agents means a lot of quota.** This skill is designed to raise quality, not to be cheap.
+- **Language.** The skill text and the briefs sent to agents are in English; the lead talks to you in your language. A Turkish version of the skill lives in `tr/ekip-lideri`.
+- **Irreversible actions.** For sending, publishing, deleting, committing, pushing and database changes, the lead always asks for approval.
+- **The skill text's examples are mostly from software.** The "Kinds of work" section at the start of `SKILL.md` explains, for each type of work, how to test acceptance and gives non-code equivalents of the software terms (control command, test lock, diff); on non-code work the lead applies those. Tasks that cannot be tested by a machine show up in the report as "not machine-verified".
+- **No team for small work.** For a one-paragraph text or a few lines in a single file, the lead asks "shall I just do this directly?"
+- **The skill text was written with Claude as the example lead.** Another lead applies the same rules by translating them to its own tools (the "Leader and sides" section explains this). The Workflow template only works in Claude Code and with the Claude + Codex pair.
 
-## Ne denendi, ne denenmedi
+## What was tested, what was not
 
-Bu depo tek bir macOS makinede geliştirildi:
+This repository was developed on a single macOS machine:
 
-| Parça | Durum |
+| Part | Status |
 |---|---|
-| Claude Code lider, Codex karşı taraf, yazılım işleri (macOS) | Günlük kullanımda |
-| Yalnız araştırma ya da yalnız yazı işinde tam bir çalışma | Bu skill ile denenmedi |
-| `codex exec` ve `agy -p` çağrı kalıpları (okuma ve yazma modu) | macOS'ta denendi |
-| `ajan-nabiz.py`, macOS | Çalışan gerçek süreçle denendi |
-| `ajan-nabiz.py`, Windows | Komut tanıma ve durum mantığı örnek Windows süreç verisiyle sınandı; gerçek Windows makinede çalıştırılmadı |
-| `claude -p` ile Claude'u başka liderden çağırma | Denenmedi |
-| Codex ya da Gemini'nin lider olduğu tam bir çalışma | Denenmedi |
-| PowerShell karşılıkları | Denenmedi |
-| Skill'in `~/.codex/skills` ve `~/.gemini/skills` klasöründen yüklenmesi | Denenmedi |
+| Claude Code lead, Codex counterpart, software work (macOS) | In daily use |
+| A full run on research-only or writing-only work | Not tried with this skill |
+| `codex exec` and `agy -p` call patterns (read and write mode) | Tried on macOS |
+| `agent-pulse.py`, macOS | Tried with real running processes |
+| `agent-pulse.py`, Windows | Command detection and status logic tested with sample Windows process data; not run on a real Windows machine |
+| Calling Claude from another lead with `claude -p` | Not tried |
+| A full run with Codex or Gemini as the lead | Not tried |
+| PowerShell equivalents | Not tried |
+| Loading the skill from `~/.codex/skills` and `~/.gemini/skills` | Not tried |
 
-Denenmeyen bir parçada sorun görürsen issue aç.
+If you find a problem in a part that was not tested, open an issue.
 
-## `ajan-nabiz.py`
+## `agent-pulse.py`
 
-Arka planda çalışan Codex, Gemini (`agy`) ve Claude (`claude -p`) süreçlerinin ve Claude Code alt ajanlarının takılıp takılmadığını gösterir. Yalnız okur, hiçbir süreci durdurmaz, model çağırmaz.
+Shows whether the Codex, Gemini (`agy`) and Claude (`claude -p`) processes running in the background, and Claude Code sub-agents, are stuck. It only reads; it never stops a process and never calls a model.
 
 ```bash
-python3 ~/.claude/skills/ekip-lideri/ajan-nabiz.py --bitenleri-gizle
+python3 ~/.claude/skills/team-lead/agent-pulse.py --hide-finished
 ```
 
-Windows'ta:
+On Windows:
 
 ```powershell
-py -3 "$HOME\.claude\skills\ekip-lideri\ajan-nabiz.py" --bitenleri-gizle --kayit .\kayit.log
+py -3 "$HOME\.claude\skills\team-lead\agent-pulse.py" --hide-finished --log .\run.log
 ```
 
-Çıkış kodu 1 ise en az bir ajan takılı demektir; satırda nedeni yazar (stdin bekliyor, kota doldu, onay bekliyor, giriş gerekli).
+Other flags: `--threshold` (seconds of silence before an agent counts as stuck, default 180), `--window` (hours of Claude Code sub-agent history to look at, default 3), `--watch` (repeat every N seconds) and `--json` (machine-readable output).
 
-Windows bir sürecin çıktısının hangi dosyaya yönlendirildiğini vermez. Bu yüzden orada çıktı dosyası komut satırındaki `-o <dosya>` değerinden ve `--kayit` ile verdiğin dosyalardan okunur; `--kayit` vermezsen betik yalnız süreye ve işlemci kullanımına bakar.
+An exit code of 1 means at least one agent is stuck; the line gives the reason (waiting on stdin, quota exhausted, waiting for approval, login required).
 
-## Lisans
+Windows does not say which file a process's output is redirected to. So there, the output file is read from the `-o <file>` value on the command line and from the files you pass with `--log`; if you pass no `--log`, the script looks only at elapsed time and CPU use.
 
-MIT. Bkz. [LICENSE](LICENSE).
+## License
+
+MIT. See [LICENSE](LICENSE).
