@@ -170,6 +170,10 @@ py -3 "$HOME\.claude\skills\ekip-lideri\ajan-nabiz.py" --bitenleri-gizle --kayit
 
 Windows bir sürecin çıktısının hangi dosyaya yönlendirildiğini vermez. Bu yüzden orada çıktı dosyası komut satırındaki `-o <dosya>` değerinden ve `--kayit` ile verdiğin dosyalardan okunur; `--kayit` vermezsen betik yalnız süreye ve işlemci kullanımına bakar.
 
+## Katkı
+
+Bu proje MIT lisanslı açık kaynak bir projedir: kullan, değiştir, çatalla. PR ve issue açabilirsin; en çok işe yarayanlar yukarıda "denenmedi" yazan parçalarla ilgili olanlardır. Türkçe yazabilirsin. Ayrıntı: [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ## Lisans
 
 MIT. Bkz. [LICENSE](../LICENSE).

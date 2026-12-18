@@ -174,6 +174,10 @@ An exit code of 1 means at least one agent is stuck; the line gives the reason (
 
 Windows does not say which file a process's output is redirected to. So there, the output file is read from the `-o <file>` value on the command line and from the files you pass with `--log`; if you pass no `--log`, the script looks only at elapsed time and CPU use.
 
+## Contributing
+
+This is an open-source project under the MIT license: use it, change it, fork it. Pull requests and issues are welcome, especially for the parts marked "not tested" above. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
