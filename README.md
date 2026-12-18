@@ -92,7 +92,7 @@ Lider önce kurulu tarafları yoklar, planı ve tahmini ajan sayısını göster
 - **Çok ajan çok kota demektir.** Bu skill kaliteyi artırmak için tasarlandı, ucuz olmak için değil.
 - **Dil.** Skill Türkçe yazıldı; lider seninle Türkçe konuşur. Ajanlara giden görev metinleri de Türkçedir.
 - **Geri alınamaz işlemler.** Gönderme, yayınlama, silme, commit, push ve veritabanı değişikliği için lider her zaman onay ister.
-- **Skill metni yazılım işi örnekleriyle yazıldı.** Roller ve akış her işte aynıdır, ama `SKILL.md` içindeki örneklerin çoğu kod üzerinedir (kontrol komutu, test, diff). Kod dışı işte lider "kontrol komutu" yerine kabul kriterini eleştirmene sınatır; makinece sınanamayan görevleri raporda "makinece doğrulanmadı" diye gösterir.
+- **Skill metninin örnekleri çoğunlukla yazılımdan.** `SKILL.md` başındaki "İş türleri" bölümü her iş türü için kabulün nasıl sınanacağını ve yazılım terimlerinin kod dışı karşılıklarını (kontrol komutu, test kilidi, diff) verir; lider kod dışı işte onları uygular. Makinece sınanamayan görevler raporda "makinece doğrulanmadı" diye görünür.
 - **Küçük işte ekip kurulmaz.** Tek paragraflık bir yazı ya da tek dosyada birkaç satır için lider "bunu doğrudan yapayım mı" diye sorar.
 - **Skill metni Claude lider örneğiyle yazıldı.** Başka bir lider aynı kuralları kendi araçlarına çevirerek uygular ("Lider ve taraflar" bölümü bunu anlatır). Workflow şablonu yalnız Claude Code'da ve Claude + Codex çiftiyle çalışır.
 
