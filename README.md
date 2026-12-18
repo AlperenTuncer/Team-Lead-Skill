@@ -1,22 +1,36 @@
 # Ekip Lideri · yapay zeka ajanları için skill
 
-Kod yazan ajanını **ekip liderine** çevirir. Lider işi alt görevlere böler, her görevi uygun role ve modele verir, çıktıları bağımsız ajanlara denetletir ve sana yalnız ilerleme ile sonucu raporlar. Kodu kendisi yazmaz.
+Yapay zeka ajanını tek başına çalışan birinden **ekip liderine** çevirir. Lider işi alt görevlere böler, her görevi uygun role ve modele verir, çıktıları bağımsız ajanlara denetletir ve sana yalnız ilerleme ile sonucu raporlar. İşi kendisi yapmaz, yönetir.
 
-Üç sağlayıcıyla çalışır: **Claude** (Claude Code), **Codex** (OpenAI Codex CLI) ve **Gemini** (Antigravity CLI, `agy`). Lider bunlardan herhangi biri olabilir; skill'i hangi oturumda açarsan lider odur. Kod işi iki taraf arasında paylaşılır ("kod çifti"): Claude + Codex, Codex + Gemini ya da Claude + Gemini. Tek sağlayıcın varsa yine çalışır, yalnız çapraz denetim olmaz.
+İş kod olmak zorunda değil. Birden çok parçası olan ve bağımsız bir gözün bakması gereken her işte kullanılır:
+
+| İş türü | Örnek | Ekip nasıl çalışır |
+|---|---|---|
+| Araştırma | "Şu üç aracı karşılaştır, kaynaklı rapor yaz" | Araştırmacılar paralel toplar, yazar birleştirir, eleştirmen iddiaları kaynağa karşı sınar |
+| Yazı ve doküman | Teklif, kılavuz, sunum metni, blog yazısı | Planlayıcı iskeleti çıkarır, yazarlar bölümleri yazar, eleştirmen tutarlılığa bakar |
+| Veri ve analiz | Tabloları temizle, özet çıkar, bulguları raporla | Bir ajan hesaplar, başka taraftan bir ajan sonucu yeniden hesaplayıp karşılaştırır |
+| Video ve görsel | Kurgu denetimi, kapak görseli, sahne listesi | Gemini izler ve dinler, lider onun gözlemini kendi incelemesiyle karşılaştırır |
+| Yazılım | Yeni özellik, hata düzeltme, taşıma | Kodlayıcılar yazar, kontrol komutu ve karşı taraftan eleştirmen denetler |
+
+Üç sağlayıcıyla çalışır: **Claude** (Claude Code), **Codex** (OpenAI Codex CLI) ve **Gemini** (Antigravity CLI, `agy`). Lider bunlardan herhangi biri olabilir; skill'i hangi oturumda açarsan lider odur. İş iki taraf arasında paylaşılır ("çift"): Claude + Codex, Codex + Gemini ya da Claude + Gemini. Tek sağlayıcın varsa yine çalışır, yalnız çapraz denetim olmaz.
 
 macOS, Linux ve Windows için yazıldı; neyin denendiği aşağıda.
 
 ## Ne yapar
 
-- **Görevleri dalgalara böler.** Aynı dalgadaki görevler birbirine bağımlı olmaz ve aynı dosyaya dokunmaz; paralel çalışır.
-- **Rol ve model eşler.** Araştırma küçük modele, rutin kod orta modele, planlama ve eleştiri büyük modele gider.
-- **Çapraz denetim.** Kodu bir taraf yazdıysa diğer taraf inceler. Yazan kendi işini onaylamaz.
-- **Göz ve kulak Gemini.** Video izleme, animasyon ve ses denetimi ile görsel üretim her durumda Gemini'ye gider. Gemini kod çiftinde değilse kod yazmaz.
+- **İşi dalgalara böler.** Aynı dalgadaki görevler birbirine bağımlı olmaz ve aynı dosyaya dokunmaz; paralel çalışır.
+- **Rol ve model eşler.** Arama ve özet küçük modele, rutin yazım orta modele, planlama ve eleştiri büyük modele gider. Roller: araştırmacı, planlayıcı, yazar, kodlayıcı, eleştirmen, doğrulayıcı, gözlemci, denetçi.
+- **Çapraz denetim.** İşi bir taraf yaptıysa diğer taraf inceler. Yapan kendi işini onaylamaz.
+- **Kabul kriteri.** Her görevin "bitti" tanımı baştan yazılır; eleştirmen çıktıyı o kritere göre sınar, "güzel olmuş" demez.
+- **Göz ve kulak Gemini.** Video izleme, animasyon ve ses denetimi ile görsel üretim Gemini'ye gider.
+- **Denetçi.** İş bitmeden önce en büyük model, taze bağlamla işin bütününe bakar: hedef karşılandı mı, parçalar birbiriyle çelişiyor mu, sessizce düşen iş var mı.
+- **Kota dengesi.** İşleri iki tarafa yaklaşık eşit dağıtır; kotası azalan tarafı az kullanır.
+- **Çalışma kaydı.** Her çalışmanın sonunda iş klasörüne `.ekip/kayit/` altında kısa bir kayıt bırakır; sonraki oturum oradan devam eder.
+
+İş yazılımsa iki koruma daha devreye girer:
+
 - **Kontrol kapısı.** Her kodlama görevi önce senin belirlediğin komuttan (`npm test`, `dotnet build` gibi) geçer; geçmeyen iş eleştirmene bile gitmez.
 - **Test kilidi.** Kodlayıcı testleri değiştirip "geçti" diyemez; test dosyasına dokunan görev otomatik hata sayılır.
-- **Denetçi.** İş bitmeden önce en büyük model, taze bağlamla işin bütününe bakar.
-- **Kota dengesi.** İşleri iki tarafa yaklaşık eşit dağıtır; kotası azalan tarafı az kullanır.
-- **Çalışma kaydı.** Her çalışmanın sonunda projeye `.ekip/kayit/` altında kısa bir kayıt bırakır; sonraki oturum oradan devam eder.
 
 ## Kurulum
 
@@ -39,10 +53,18 @@ Yalnız tek projede kullanmak için klasörü o projenin skill klasörüne (Clau
 ## Kullanım
 
 ```
+/ekip-lideri Türkiye'deki üç kargo firmasının iade süreçlerini karşılaştır, kaynaklı rapor yaz
+```
+
+```
+/ekip-lideri Bu klasördeki toplantı notlarından müşteri teklifi hazırla
+```
+
+```
 /ekip-lideri Sipariş modülüne iade akışı ekle
 ```
 
-Ya da düz cümleyle: "ekip lideri olarak çalış", "işi ajanlara dağıt". Kod çiftini sen de söyleyebilirsin: "kod çifti Codex ve Gemini olsun".
+Ya da düz cümleyle: "ekip lideri olarak çalış", "işi ajanlara dağıt". Çifti sen de söyleyebilirsin: "Codex ve Gemini ile çalış".
 
 Lider önce kurulu tarafları yoklar, planı ve tahmini ajan sayısını gösterir, onayından sonra başlar.
 
@@ -61,15 +83,17 @@ Lider önce kurulu tarafları yoklar, planı ve tahmini ajan sayısını göster
 ## Kendine göre ayarla
 
 - **Model adları.** `SKILL.md` içindeki denklik tablosu ve Workflow şablonundaki `CODEX` / `MODEL` sabitleri yazıldığı günün model adlarını taşır. Kendi planında hangi modeller varsa onlarla değiştir. Gemini sütunu yer tutucudur (`<gemini-büyük>` gibi): kendi kurulumundaki adları yaz.
-- **Kod tarzı.** Varsayılan "minimal, sade, okunabilir". Projendeki `CLAUDE.md` / `AGENTS.md` farklı bir tarz söylüyorsa lider onu kullanır.
-- **Maliyet.** Kodlama görevi başına en kötü durumda 6 ajan çalışır. Toplam 10'u aşarsa lider onay ister. Küçük işte ekip kurmaz, sana sorar.
+- **Tarz.** Yazı için istediğin tonu, uzunluğu ve biçimi baştan söyle; lider bunu her ajanın görev metnine ekler. Kod için varsayılan "minimal, sade, okunabilir"; klasördeki `CLAUDE.md` / `AGENTS.md` farklı bir tarz söylüyorsa lider onu kullanır.
+- **Maliyet.** Araştırma, plan ve yazı görevleri birer ajan, denetçi bir ajan daha. Kodlama görevi başına en kötü durumda 6 ajan çalışır (yazan, eleştirenler, düzeltenler). Toplam 10'u aşarsa lider onay ister. Küçük işte ekip kurmaz, sana sorar.
 
 ## Bilmen gerekenler
 
-- **Kodun dışarı çıkar.** Claude'a verilen iş Anthropic'e, Codex'e verilen OpenAI'ye, Gemini'ye verilen Google'a gider. Lider bir karşı tarafı ilk kez çağırmadan önce sorar; şirket ya da müşteri kodunda hangi servislerin onaylı olduğunu ayrıca sorar.
+- **Verin dışarı çıkar.** Claude'a verilen iş Anthropic'e, Codex'e verilen OpenAI'ye, Gemini'ye verilen Google'a gider. Lider bir karşı tarafı ilk kez çağırmadan önce sorar; şirket ya da müşteri verisinde hangi servislerin onaylı olduğunu ayrıca sorar.
 - **Çok ajan çok kota demektir.** Bu skill kaliteyi artırmak için tasarlandı, ucuz olmak için değil.
 - **Dil.** Skill Türkçe yazıldı; lider seninle Türkçe konuşur. Ajanlara giden görev metinleri de Türkçedir.
-- **Geri alınamaz işlemler.** Commit, push, silme ve veritabanı değişikliği için lider her zaman onay ister.
+- **Geri alınamaz işlemler.** Gönderme, yayınlama, silme, commit, push ve veritabanı değişikliği için lider her zaman onay ister.
+- **Skill metni yazılım işi örnekleriyle yazıldı.** Roller ve akış her işte aynıdır, ama `SKILL.md` içindeki örneklerin çoğu kod üzerinedir (kontrol komutu, test, diff). Kod dışı işte lider "kontrol komutu" yerine kabul kriterini eleştirmene sınatır; makinece sınanamayan görevleri raporda "makinece doğrulanmadı" diye gösterir.
+- **Küçük işte ekip kurulmaz.** Tek paragraflık bir yazı ya da tek dosyada birkaç satır için lider "bunu doğrudan yapayım mı" diye sorar.
 - **Skill metni Claude lider örneğiyle yazıldı.** Başka bir lider aynı kuralları kendi araçlarına çevirerek uygular ("Lider ve taraflar" bölümü bunu anlatır). Workflow şablonu yalnız Claude Code'da ve Claude + Codex çiftiyle çalışır.
 
 ## Ne denendi, ne denenmedi
@@ -78,7 +102,8 @@ Bu depo tek bir macOS makinede geliştirildi:
 
 | Parça | Durum |
 |---|---|
-| Claude Code lider, Codex karşı taraf (macOS) | Günlük kullanımda |
+| Claude Code lider, Codex karşı taraf, yazılım işleri (macOS) | Günlük kullanımda |
+| Yalnız araştırma ya da yalnız yazı işinde tam bir çalışma | Bu skill ile denenmedi |
 | `codex exec` ve `agy -p` çağrı kalıpları (okuma ve yazma modu) | macOS'ta denendi |
 | `ajan-nabiz.py`, macOS | Çalışan gerçek süreçle denendi |
 | `ajan-nabiz.py`, Windows | Komut tanıma ve durum mantığı örnek Windows süreç verisiyle sınandı; gerçek Windows makinede çalıştırılmadı |
