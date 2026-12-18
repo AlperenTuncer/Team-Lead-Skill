@@ -18,6 +18,43 @@ Yapay zeka ajanını tek başına çalışan birinden **ekip liderine** çevirir
 
 macOS, Linux ve Windows için yazıldı; neyin denendiği aşağıda.
 
+## Ekip nasıl dizilir
+
+```mermaid
+flowchart TD
+    U(["Sen"])
+    L["<b>Ekip Lideri</b><br/>planlar, dağıtır, denetler, raporlar<br/>işi kendisi yapmaz"]
+    U -->|"hedef"| L
+    L -->|"ilerleme ve sonuç"| U
+
+    subgraph EKIP["Çalışanlar · dalgalar halinde paralel, iki tarafa bölünür (ör. Claude + Codex)"]
+        direction LR
+        R["<b>Araştırmacı</b><br/>küçük model"]
+        P["<b>Planlayıcı</b><br/>büyük model"]
+        C["<b>Kodlayıcı / Yazar</b><br/>orta model"]
+        V["<b>Doğrulayıcı</b><br/>gerçekten çalıştırır"]
+    end
+    L -->|"her göreve bir brief"| EKIP
+
+    G{"<b>Kontrol kapısı</b><br/>kontrol komutu + test kilidi<br/>(yazılım işinde)"}
+    K["<b>Eleştirmen</b><br/>karşı taraf, büyük model<br/>salt okunur"]
+    F["<b>Düzeltici</b><br/>eleştirmenin tarafından değil<br/>en fazla 2 tur"]
+    O["<b>Gözlemci · Gemini</b><br/>video, ses, görsel"]
+    A["<b>Denetçi</b><br/>en büyük model, taze bağlam<br/>işin bütününe bakar"]
+
+    C --> G
+    G -->|"geçti"| K
+    G -->|"kaldı"| F
+    K -->|"bulgular"| F
+    F -->|"yeniden kontrol"| G
+    K -->|"bulgu yok"| A
+    O -.->|"gözlem"| A
+    A -->|"onay"| L
+    A -->|"düzeltme gerekli"| F
+```
+
+Lider en üsttedir ve seninle konuşan tek odur. Çalışanlar kendi işini onaylamaz: bir tarafın ürettiğini diğer taraf inceler. Denetçi çalışanların amiri değildir; lider sana "bitti" demeden önce işin bütününe bakan taze bir gözdür. Bir tur daha düzeltmeden sonra da onay çıkmazsa lider sana sorar.
+
 ## Ne yapar
 
 - **İşi dalgalara böler.** Aynı dalgadaki görevler birbirine bağımlı olmaz ve aynı dosyaya dokunmaz; paralel çalışır.

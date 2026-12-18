@@ -18,6 +18,43 @@ It works with three providers: **Claude** (Claude Code), **Codex** (OpenAI Codex
 
 Written for macOS, Linux and Windows; what was actually tested is listed below.
 
+## How the team is organized
+
+```mermaid
+flowchart TD
+    U(["You"])
+    L["<b>Team Lead</b><br/>plans, assigns, checks, reports<br/>never does the work itself"]
+    U -->|"goal"| L
+    L -->|"progress and result"| U
+
+    subgraph EKIP["Workers · run in parallel waves, split between two sides (e.g. Claude + Codex)"]
+        direction LR
+        R["<b>Researcher</b><br/>small model"]
+        P["<b>Planner</b><br/>large model"]
+        C["<b>Coder / Writer</b><br/>medium model"]
+        V["<b>Verifier</b><br/>runs it for real"]
+    end
+    L -->|"one brief per task"| EKIP
+
+    G{"<b>Control gate</b><br/>check command + test lock<br/>(software work)"}
+    K["<b>Critic</b><br/>the other side, large model<br/>read-only"]
+    F["<b>Fixer</b><br/>not the critic's side<br/>at most 2 rounds"]
+    O["<b>Observer · Gemini</b><br/>video, audio, images"]
+    A["<b>Auditor</b><br/>largest model, fresh context<br/>looks at the whole work"]
+
+    C --> G
+    G -->|"passed"| K
+    G -->|"failed"| F
+    K -->|"findings"| F
+    F -->|"check again"| G
+    K -->|"no findings"| A
+    O -.->|"observation"| A
+    A -->|"approved"| L
+    A -->|"fix needed"| F
+```
+
+The lead sits at the top and is the only one who talks to you. Workers never approve their own work: whatever one side produces, the other side reviews. The Auditor is not a worker's boss; it is a fresh pair of eyes that checks the whole job before the lead tells you it is done. If the Auditor still does not approve after one more round, the lead asks you.
+
 ## What it does
 
 - **Splits the work into waves.** Tasks in the same wave do not depend on each other and do not touch the same file, so they run in parallel.
